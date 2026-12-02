@@ -203,10 +203,17 @@ jobs:
           DD_KEY: ${{ secrets.DEFECTDOJO_API_KEY }}
           DD_ENG: ${{ vars.DEFECTDOJO_ENGAGEMENT_ID }}
         run: |
-          curl --fail-with-body -X POST "$DD_URL/api/v2/import-scan/" \
-            -H "Authorization: Token $DD_KEY" \
-            -H "ngrok-skip-browser-warning: true" \
-            -F "engagement=$DD_ENG" \
-            -F "scan_type=Semgrep JSON Report" \
-            -F "close_old_findings=true" \
-            -F "file=@reportes/semgrep.json"
+          send() {
+            curl --fail-with-body -X POST "$DD_URL/api/v2/import-scan/" \
+              -H "Authorization: Token $DD_KEY" \
+              -H "ngrok-skip-browser-warning: true" \
+              -F "engagement=$DD_ENG" \
+              -F "scan_type=$1" \
+              -F "close_old_findings=true" \
+              -F "file=@$2" \
+            || echo "::warning::No se pudo enviar $1"
+          }
+          send "Semgrep JSON Report" reportes/semgrep.json
+          send "Dependency Check Scan" reportes/dependency-check-report.json
+          send "Trivy Scan" reportes/trivy-iac.json
+          send "ZAP Scan" reportes/report_xml.xml
